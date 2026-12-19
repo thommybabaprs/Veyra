@@ -1,0 +1,16 @@
+/target/
+*.exe
+*.dll
+*.pdb
+*.log
+*.zip
+.env*
+.idea/
+.vscode/
+hub4.json
+sound.json
+*.lock.tmp
+/resources/access/
+/resources/vendor/
+/resources/sound/*
+!/resources/sound/modes.json
