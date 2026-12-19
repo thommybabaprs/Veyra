@@ -2,6 +2,7 @@
 name="veyra"
 version="4.0.0"
 edition="2021"
+license="MIT"
 [dependencies]
 tao="0.34"
 wry="0.53"

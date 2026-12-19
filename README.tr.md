@@ -6,6 +6,14 @@ Veyra, Windows sistem tepsisinden ses profillerini ve yerel proxy bağlantısın
 
 > **Bu depoda** masaüstü uygulamasının kaynak kodu, arayüz, 10 dil ve 35 ses profili bulunur. Access ve sistem ses motorları ayrı dağıtılır. Kaynak kodu derleyip arayüzü inceleyebilirsin. Bağlantı kurmak ve ses efektlerini duymak için uyumlu motorlar gerekir.
 
+## Arayüz
+
+| Access | Ses stüdyosu |
+| :---: | :---: |
+| [![Access bağlantı durumu ve sayaçlar](docs/access-tr.png)](docs/access-tr.png) | [![Normal Müzik profili ve on bantlı ekolayzır](docs/sound-tr.png)](docs/sound-tr.png) |
+
+Ekran görüntülerinde örnek bağlantı ve motor verileri kullanıldı. Tam boyutta görmek için görsele tıkla.
+
 ## İlk kullanım
 
 - **Sound** sekmesinde bir profil seç. Örneğin monitör hoparlöründe müzik dinlerken Normal Müzik ile başla. On frekans bandını, ses seviyesini ve yoğunluğu ayarlayıp kendi profilini kaydet. Ses motoru etkinse karşılaştırma düğmesine basılı tutarak farkı dinle.
@@ -33,3 +41,7 @@ Access, [bağlantı kodunun](src/access.rs) beklediği komutları destekleyen bi
 Ses efektleri için uyumlu GZL Sound Audio kurulumu gerekir. Kurulum betiği, manifest ve üretici dosyaları bu depoya dahil değildir. Kurulum yönetici izni istediği için yalnızca güvendiğin bileşenleri kullan.
 
 Ayarlar ve profiller `%APPDATA%\Veyra`, bağlantı durumu `%LOCALAPPDATA%\Veyra-Access` altında tutulur. Geliştirme sürümü de aynı ayarları kullanır. Farklı bir sürümü denemeden önce açık kopyadan tepsi menüsüyle çık.
+
+## Lisans
+
+Veyra [MIT lisansıyla](LICENSE) yayımlanır. Üçüncü taraf bağımlılıklar ve harici motorlar kendi lisanslarına tabidir.

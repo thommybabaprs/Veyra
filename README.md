@@ -6,6 +6,14 @@ Veyra is a Windows tray app for people who switch between music, movies and game
 
 > **Source build** — This repository contains the Rust desktop app, WebView2 interface, translations and 35 sound presets. The separate Access executable and system audio engine are **not included**. You can build and explore the UI without either engine. Connecting and applying audio effects require compatible components.
 
+## Interface
+
+| Access | Sound studio |
+| :---: | :---: |
+| [![Access connection status and activity counters](docs/access.png)](docs/access.png) | [![Everyday music preset and ten-band equalizer](docs/sound.png)](docs/sound.png) |
+
+These screenshots use sample connection and engine data. Click either image to view it at full size.
+
 ## A typical session
 
 1. Open **Sound** and start with a preset. Adjust individual bands, intensity and volume, then save the result under a new name. With an audio engine connected, hold the comparison button to hear the difference.
@@ -49,3 +57,7 @@ Preferences and custom profiles live in `%APPDATA%\Veyra`. Access state lives in
 | Interface and animations | [index.html](index.html) |
 | Audio presets | [modes.json](resources/sound/modes.json) |
 | Language detection and strings | [language.rs](src/language.rs) · [languages.json](languages.json) |
+
+## License
+
+Veyra is available under the [MIT License](LICENSE). Third-party dependencies and external engines retain their own licenses.
