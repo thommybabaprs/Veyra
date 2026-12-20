@@ -14,3 +14,4 @@ sound.json
 /resources/vendor/
 /resources/sound/*
 !/resources/sound/modes.json
+/packaging/stage/

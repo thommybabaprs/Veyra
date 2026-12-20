@@ -254,13 +254,14 @@ engineBox.showModal();send(verify?'verify':'install')}
 $('taskAction').onclick=()=>{engineBox.close();if(!taskRunning)send('dismiss')};
 engineBox.oncancel=()=>{if(!taskRunning)send('dismiss')};
 function drawTask(a){
-const labels=a.verify?[t('Denetim hazırlanıyor'),t('Varsayılan ses çıkışı bulunuyor'),t('Kaynak dosyalar doğrulanıyor'),t('Motor dosyaları karşılaştırılıyor'),t('Ses eklentisi doğrulanıyor'),t('Yapılandırma kontrol ediliyor'),t('Etkin cihaz bağlantısı denetleniyor'),t('Sonuçlar okunuyor')]:[t('Windows yönetici izni bekleniyor'),t('Ses çıkışı bulunuyor'),t('Kurulum dosyaları doğrulanıyor'),t('Motor dosyaları yükleniyor'),t('Ses eklentisi kuruluyor'),t('Ses motoru Windows’a kaydediliyor'),t('Ses çıkışına efektler bağlanıyor'),t('Windows ses hizmeti yenileniyor')];
-const ok=a.code===0,reboot=a.code===3010,step=a.step||0,progress=ok||reboot?100:Math.round(step/8*100);
-const issues={11:t('Kurulu motor dosyaları paketle eşleşmedi.'),12:t('Ses eklentisi doğrulanamadı.'),13:t('Motor yapılandırması eksik veya yazılamıyor.'),14:t('Motor bu ses çıkışına bağlı değil. Çıkışı kontrol et veya motoru bu aygıt için kur.'),1223:t('Windows yönetici izni alınamadı.'),3010:t('Motor kuruldu. Ses efektlerini kullanmak için Windows’u yeniden başlat.')};
+const tr=lang==='tr';
+const labels=tr?['Equalizer APO kontrol ediliyor','Resmî yükleyici indiriliyor','Dosya doğrulanıyor','Kurulumda ses çıkışını seç ve yeniden başlatmayı ertele','Ses profili bağlanıyor']:['Checking Equalizer APO','Downloading Equalizer APO','Verifying installer','Select your output device and restart later','Linking the EQ profile'];
+const ok=a.code===0,reboot=a.code===3010,step=a.step||0,progress=ok||reboot?100:Math.round(step/5*100);
+const issues={21:tr?'Equalizer APO indirilemedi.':'Could not download Equalizer APO.',22:tr?'Yükleyici doğrulanamadı.':'Installer verification failed.',23:tr?'Equalizer APO varsayılan klasöre kurulmalı.':'Install Equalizer APO in its default folder.',24:tr?'Yapılandırma yazılamadı. config.txt dosyasını ve izinlerini kontrol et.':'Check config.txt and write permissions.',11:t('Kurulu motor dosyaları paketle eşleşmedi.'),12:t('Ses eklentisi doğrulanamadı.'),13:t('Motor yapılandırması eksik veya yazılamıyor.'),14:t('Motor bu ses çıkışına bağlı değil. Çıkışı kontrol et veya motoru bu aygıt için kur.'),1223:t('Windows yönetici izni alınamadı.'),3010:t('Motor kuruldu. Ses efektlerini kullanmak için Windows’u yeniden başlat.')};
 engineBox.dataset.status=a.running?'busy':ok?'ok':'warn';
 $('taskTitle').textContent=a.running?(a.verify?t('Motor denetleniyor'):t('Ses motoru kuruluyor')):ok?(a.verify?t('Denetim tamamlandı'):t('Ses motoru hazır')):reboot?t('Yeniden başlatma gerekiyor'):a.verify?t('Denetim tamamlanamadı'):t('Kurulum tamamlanamadı');
-$('taskText').textContent=a.running?labels[step]:ok?t('Motor dosyaları ve ses çıkışı bağlantısı hazır.'):issues[a.code]||(t('İşlem durdu. Son aşama')+': '+labels[step]+'.');
-$('taskStep').textContent=ok?t('Tamamlandı'):reboot?t('Kuruldu'):a.running?t('Aşama')+' '+nfmt(step+1)+' / '+nfmt(8):t('Durduruldu');
+$('taskText').textContent=a.running?labels[step]:ok?(tr?'Profil bağlandı. Device Selector ile ses çıkışını kontrol et.':'Profile linked. Check your output in Device Selector.'):issues[a.code]||(t('İşlem durdu. Son aşama')+': '+labels[step]+'.');
+$('taskStep').textContent=ok?t('Tamamlandı'):reboot?t('Kuruldu'):a.running?t('Aşama')+' '+nfmt(step+1)+' / '+nfmt(5):t('Durduruldu');
 $('percent').textContent=pct(progress);
 $('rail').setAttribute('aria-valuenow',progress);
 $('rail').firstElementChild.style.width=progress+'%';

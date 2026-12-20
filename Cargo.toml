@@ -1,6 +1,7 @@
 [package]
 name="veyra"
-version="4.0.0"
+version="4.1.0"
+default-run="veyra"
 edition="2021"
 license="MIT"
 [dependencies]

@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 const FREQS: [u32; 10] = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-/// GZL DSP çekirdek parametreleri, hepsi 0..1. Sıra önemlidir (VSTPlugin satırı bu sırayla yazılır).
+/// Veyra DSP çekirdek parametreleri, hepsi 0..1. Sıra önemlidir (VSTPlugin satırı bu sırayla yazılır).
 pub const FX: [(&str, f64); 13] = [
     ("ceil", 0.975),
     ("comp", 0.0),
@@ -108,16 +108,16 @@ fn validate(s: &EngineState) -> Result<(), String> {
     Ok(())
 }
 
-fn render(s: &EngineState, plugin: Option<&PathBuf>) -> String {
+fn render(s: &EngineState) -> String {
     if !s.enabled {
-        return "# GZL Sound — bypass\r\nPreamp: 0 dB\r\n".into();
+        return "# Veyra — bypass\r\nPreamp: 0 dB\r\n".into();
     }
     let db = if s.volume == 0.0 {
         -120.0
     } else {
         20.0 * (s.volume / 100.0).log10()
     };
-    let mut lines = vec!["# GZL Sound — managed configuration".to_string()];
+    let mut lines = vec!["# Veyra — managed configuration".to_string()];
     let filter_lines = |from: usize| -> Vec<String> {
         s.filters
             .iter()
@@ -149,27 +149,7 @@ fn render(s: &EngineState, plugin: Option<&PathBuf>) -> String {
             })
             .collect::<Vec<_>>()
     };
-    if let Some(plugin) = plugin {
-        // DSP çekirdeği kazancı ve sınırlamayı kendisi yönetir; EQ yükseltmeleri çıkışı asla kırpmaz.
-        lines.push(if s.volume == 0.0 {
-            "Preamp: -120 dB".into()
-        } else {
-            "Preamp: 0 dB".into()
-        });
-        lines.extend(band_lines());
-        lines.extend(filter_lines(11));
-        let gain = clamp((db + 40.0) / 64.0, 0.0, 1.0);
-        let mut params = format!("gain {gain:.4}");
-        for (i, (k, _)) in FX.iter().enumerate() {
-            params.push_str(&format!(" {k} {:.4}", s.fx[i]));
-        }
-        lines.push(format!(
-            "VSTPlugin: Library \"{}\" {}",
-            plugin.display(),
-            params
-        ));
-    } else {
-        // DSP çekirdeği olmayan eski motor: EQ yükseltmeleri kazancın üstüne kırpma eklemesin.
+    {
         let headroom = s.bands.iter().cloned().fold(0.0, f64::max)
             + s.filters.iter().map(|f| f.gain).fold(0.0, f64::max);
         lines.push(format!("Preamp: {:.4} dB", db - headroom));
@@ -179,56 +159,45 @@ fn render(s: &EngineState, plugin: Option<&PathBuf>) -> String {
     lines.join("\r\n") + "\r\n"
 }
 
-/// Equalizer APO bağlantısı (Program Files\GZL Sound Audio).
+/// Equalizer APO bağlantısı (Program Files\EqualizerAPO).
 pub struct Engine {
     config: PathBuf,
     target: PathBuf,
-    plugin: Option<PathBuf>,
 }
 
+pub fn apo_root() -> PathBuf {
+    PathBuf::from(std::env::var_os("ProgramFiles").unwrap_or_else(|| r"C:\Program Files".into()))
+        .join("EqualizerAPO")
+}
 impl Engine {
     pub fn new() -> Self {
-        let root = PathBuf::from(
-            std::env::var_os("ProgramFiles").unwrap_or_else(|| "C:\\Program Files".into()),
-        )
-        .join("GZL Sound Audio");
-        let plugin =
-            std::fs::read_to_string(crate::util::res().join("sound").join("manifest.json"))
-                .ok()
-                .and_then(|s| serde_json::from_str::<Value>(s.trim_start_matches('\u{feff}')).ok())
-                .and_then(|m| {
-                    m["sha256"]
-                        .as_str()
-                        .map(|h| format!("gzl-dsp-{}.dll", h[..12.min(h.len())].to_lowercase()))
-                })
-                .map(|n| root.join("plugins").join(n));
+        let root = apo_root();
         Engine {
             config: root.join("config").join("config.txt"),
-            target: root.join("config").join("gzl-sound.txt"),
-            plugin,
+            target: root.join("config").join("veyra.txt"),
         }
-    }
-    fn has_plugin(&self) -> bool {
-        self.plugin.as_ref().map(|p| p.exists()).unwrap_or(false)
     }
     /// {ready, code, message}
     pub fn status(&self) -> (bool, &'static str, &'static str) {
+        if !apo_root().join("EqualizerAPO.dll").is_file() {
+            return (false, "missing", "Equalizer APO");
+        }
         let Ok(cfg) = std::fs::read_to_string(&self.config) else {
             return (false, "missing", "Sistem ses motoru kurulmalı");
         };
         static RE: OnceLock<Regex> = OnceLock::new();
         let linked = RE
-            .get_or_init(|| Regex::new(r"(?mi)^\s*Include:\s*gzl-sound\.txt\s*$").unwrap())
+            .get_or_init(|| Regex::new(r"(?mi)^\s*Include:\s*veyra\.txt\s*$").unwrap())
             .is_match(&cfg);
         if !linked || !self.target.exists() {
-            return (false, "unlinked", "GZL bağlantısı kurulmalı");
+            return (false, "unlinked", "Veyra bağlantısı kurulmalı");
         }
         if std::fs::OpenOptions::new()
             .write(true)
             .open(&self.target)
             .is_err()
         {
-            return (false, "permission", "GZL yazma izni kurulmalı");
+            return (false, "permission", "Veyra yazma izni kurulmalı");
         }
         (true, "linked", "Motor bağlantısı hazır")
     }
@@ -237,12 +206,7 @@ impl Engine {
         if !self.status().0 {
             return Err("Önce sistem sesi kurulumunu tamamla.".into());
         }
-        let plugin = if self.has_plugin() {
-            self.plugin.as_ref()
-        } else {
-            None
-        };
-        std::fs::write(&self.target, render(s, plugin)).map_err(|e| e.to_string())
+        std::fs::write(&self.target, render(s)).map_err(|e| e.to_string())
     }
     pub fn reset(&self) {
         if self.status().0 {
@@ -253,7 +217,7 @@ impl Engine {
                 fx: fx_defaults(),
                 filters: vec![],
             };
-            let _ = std::fs::write(&self.target, render(&n, None));
+            let _ = std::fs::write(&self.target, render(&n));
         }
     }
 }

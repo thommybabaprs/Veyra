@@ -44,18 +44,6 @@ pub fn worker() -> (Sender<Action>, Receiver<State>, thread::JoinHandle<()>) {
                 ..Default::default()
             };
             let _ = out.send(s.clone());
-            if util::process_names().contains("nexist-access.exe")
-                && !util::process_names().contains("nexistaccessservice.exe")
-            {
-                let mut check = util::cmd("powershell.exe");
-                check.args(["-NoProfile","-Command","Get-CimInstance Win32_Process -Filter \"Name='nexist-access.exe'\" | Where-Object CommandLine -Match '\\srun\\s' | Select-Object -ExpandProperty ProcessId"]);
-                if !util::output(check).unwrap_or_default().trim().is_empty() {
-                    s.error = "Başka bir Access oturumu açık. Önce onu durdur.".into();
-                    s.busy = false;
-                    let _ = out.send(s);
-                    continue;
-                }
-            }
             let mut child = match util::cmd(&exe)
                 .args(["run", "--state"])
                 .arg(&data)
@@ -217,9 +205,6 @@ pub fn launch(port: u16) {
         util::open_external("discord://");
         return;
     }
-    if path.exists() {
-        let _ = updater_proxy(port);
-    }
     if !path.exists()
         || util::cmd(path)
             .args(["--processStart", "Discord.exe", "--process-start-args"])
@@ -229,37 +214,4 @@ pub fn launch(port: u16) {
     {
         util::open_external("https://discord.com/app")
     }
-}
-
-// Discord's native updater reads ProxyServer but ignores the PAC URL.
-// Only supplement our own PAC during startup. Respect subsequent user changes.
-fn updater_proxy(port: u16) -> std::io::Result<()> {
-    use winreg::{enums::*, RegKey};
-    let key = RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(
-        r"Software\Microsoft\Windows\CurrentVersion\Internet Settings",
-        KEY_READ | KEY_WRITE,
-    )?;
-    let addr = format!("127.0.0.1:{port}");
-    let pac = format!("http://{addr}/nexist.pac");
-    if key.get_value::<String, _>("AutoConfigURL").ok() != Some(pac.clone())
-        || key.get_value::<u32, _>("ProxyEnable").unwrap_or(0) != 0
-        || key.get_value::<String, _>("ProxyServer").is_ok()
-    {
-        return Ok(());
-    }
-    key.set_value("ProxyServer", &addr)?;
-    if let Err(e) = key.set_value("ProxyEnable", &1u32) {
-        let _ = key.delete_value("ProxyServer");
-        return Err(e);
-    }
-    thread::spawn(move || {
-        thread::sleep(Duration::from_secs(35));
-        if key.get_value::<String, _>("AutoConfigURL").ok() == Some(pac)
-            && key.get_value::<String, _>("ProxyServer").ok() == Some(addr)
-        {
-            let _ = key.set_value("ProxyEnable", &0u32);
-            let _ = key.delete_value("ProxyServer");
-        }
-    });
-    Ok(())
 }

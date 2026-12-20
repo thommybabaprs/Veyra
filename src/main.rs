@@ -142,9 +142,6 @@ fn main() {
  "bypass"=>au.set_bypass(arg==true),
  "devices"=>util::open_external("ms-settings:sound"),
  "install"|"verify" if setup_state["running"]!=true=>{
- if !util::res().join("sound/install-engine.ps1").is_file(){
-     return Err("Missing resources/sound/install-engine.ps1".to_string());
- }
  let verify=v["cmd"]=="verify";
  setup_state=json!({"running":true,"step":0,"verify":verify});
  setup::start(proxy.clone(),verify);

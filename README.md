@@ -4,7 +4,13 @@
 
 Veyra is a Windows tray app for people who switch between music, movies and games. Shape a sound profile with ten EQ bands, manage a local proxy, and choose what happens when you sign in to Windows.
 
-> **Source build** — This repository contains the Rust desktop app, WebView2 interface, translations and 35 sound presets. The separate Access executable and system audio engine are **not included**. You can build and explore the UI without either engine. Connecting and applying audio effects require compatible components.
+## Install on Windows x64
+
+Open [Releases](https://github.com/thommybabaprs/Veyra/releases) and choose the asset ending in **Windows-x64-Setup.exe**. Exit any earlier copy from the tray. Setup installs for the current user. WebView2 Runtime is required.
+
+- **Access** includes a loopback proxy and leaves existing Windows proxy configurations alone.
+- **Sound → Install engine** downloads the official [Equalizer APO 1.4.2 installer](https://sourceforge.net/projects/equalizerapo/files/1.4.2/) and checks its SHA-256 digest. Approve the installer, use the default folder and select your playback device. Defer restarting until Veyra has linked its profile. Restart Windows, then enable effects.
+- If you already use Equalizer APO, back up your configuration first. Veyra appends `Include: veyra.txt` to the default `config.txt`. Disable effects before uninstalling. Equalizer APO remains installed separately.
 
 ## Interface
 
@@ -28,26 +34,26 @@ Use a 64-bit Windows machine with [stable Rust](https://rustup.rs/), the Visual 
 
 ```powershell
 cargo build --locked --release
+New-Item -ItemType Directory -Force .\target\release\resources\access | Out-Null
+Copy-Item .\target\release\veyra-access.exe .\target\release\resources\access\VeyraAccess.exe
 Copy-Item .\Veyra.ico .\target\release\
-Copy-Item .\resources .\target\release\ -Recurse -Force
+Copy-Item .\resources\sound .\target\release\resources\ -Recurse -Force
 .\target\release\veyra.exe
 ```
 
-The app looks for presets next to the executable first, then falls back to the source checkout. Cargo embeds `index.html` and `languages.json` at compile time, so rebuild after editing either file. No Node.js build step is required.
+Release builds use the resources next to the executable. For a dynamically linked WebView2 build, copy the x64 WebView2Loader.dll from the matching WebView2 SDK alongside the executable. Cargo embeds `index.html` and `languages.json` at compile time. Rebuild after editing either file.
+
+For the installer, copy the three release executables and the x64 WebView2Loader.dll into `packaging/stage`, then compile `packaging/installer.iss` with Inno Setup 6.7.3. The installer adds **Roblox (Veyra)** to Start. Connect Access before using this shortcut. It checks the installed player's signature and passes proxy settings to that process only.
 
 ## Engine integration
 
-| Component | What the desktop app expects |
-| --- | --- |
-| Access | A compatible `resources/access/VeyraAccess.exe` that accepts the run and restore commands and reports JSON events over stdout. See [access.rs](src/access.rs). |
-| Sound | A compatible GZL Sound Audio installation. The optional installer also expects `resources/sound/install-engine.ps1`, its manifest and vendor files. See [setup.rs](src/setup.rs) and [sound.rs](src/sound.rs). |
-| Tray | Keep `Veyra.ico` next to the executable. |
+[Access](src/bin/veyra-access.rs) runs on loopback and uses the Windows automatic proxy setting for HTTPS on port 443. Discord and Roblox domain lookups use Google DNS over HTTPS with a system fallback. Other names use system DNS. Plain HTTP, UDP and clients that ignore the proxy are outside its scope. Reachability depends on the network.
 
-Only use trusted components. Audio installation requests administrator privileges. The Access integration uses Windows proxy settings. Apps that ignore those settings can connect directly. Veyra does not provide a system-wide VPN.
+[Sound](src/sound.rs) writes standard Equalizer APO filters. The legacy GZL DSP effects are unavailable. The configuration folder must be writable. If you switch outputs, use Equalizer APO Device Selector to select the new device.
 
 ## Local data
 
-Preferences and custom profiles live in `%APPDATA%\Veyra`. Access state lives in `%LOCALAPPDATA%\Veyra-Access`. A development build shares these locations with an installed copy. Quit the installed copy from the tray before testing a different build.
+Preferences and custom profiles live in `%APPDATA%\Veyra`. A development build shares these locations with an installed copy. Quit the installed copy from the tray before testing a different build.
 
 ## Inside the project
 

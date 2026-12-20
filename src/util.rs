@@ -21,11 +21,14 @@ pub fn res() -> &'static Path {
             .ok()
             .and_then(|e| e.parent().map(Path::to_path_buf))
         {
-            if dir.join("resources/sound/modes.json").is_file() {
+            if !cfg!(debug_assertions) || dir.join("resources/sound/modes.json").is_file() {
                 return dir.join("resources");
             }
         }
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("resources")
+        #[cfg(debug_assertions)]
+        return Path::new(env!("CARGO_MANIFEST_DIR")).join("resources");
+        #[cfg(not(debug_assertions))]
+        std::process::exit(1)
     })
 }
 
