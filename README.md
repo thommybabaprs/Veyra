@@ -4,11 +4,14 @@
 
 Veyra is a Windows tray app for people who switch between music, movies and games. Shape a sound profile with ten EQ bands, manage a local proxy, and choose what happens when you sign in to Windows.
 
+[Download for Windows x64](https://github.com/thommybabaprs/Veyra/releases/latest)
+
 ## Install on Windows x64
 
 Open [Releases](https://github.com/thommybabaprs/Veyra/releases) and choose the asset ending in **Windows-x64-Setup.exe**. Exit any earlier copy from the tray. Setup installs for the current user. WebView2 Runtime is required.
 
 - **Access** includes a loopback proxy and leaves existing Windows proxy configurations alone.
+- **Roblox Quick Join** requires Roblox Player and a connected Access session. Veyra reads the last experience from local Player logs and tries the open public server with the lowest reported ping. Region and actual latency may vary. Roblox rate limits trigger regular matchmaking.
 - **Sound → Install engine** downloads the official [Equalizer APO 1.4.2 installer](https://sourceforge.net/projects/equalizerapo/files/1.4.2/) and checks its SHA-256 digest. Approve the installer, use the default folder and select your playback device. Defer restarting until Veyra has linked its profile. Restart Windows, then enable effects.
 - If you already use Equalizer APO, back up your configuration first. Veyra appends `Include: veyra.txt` to the default `config.txt`. Disable effects before uninstalling. Equalizer APO remains installed separately.
 
@@ -41,13 +44,23 @@ Copy-Item .\resources\sound .\target\release\resources\ -Recurse -Force
 .\target\release\veyra.exe
 ```
 
+After editing the React interface, rebuild the embedded page before compiling Rust.
+
+```powershell
+cd ui
+npm ci
+npm run typecheck
+npm run build
+cd ..
+```
+
 Release builds use the resources next to the executable. For a dynamically linked WebView2 build, copy the x64 WebView2Loader.dll from the matching WebView2 SDK alongside the executable. Cargo embeds `index.html` and `languages.json` at compile time. Rebuild after editing either file.
 
 For the installer, copy the three release executables and the x64 WebView2Loader.dll into `packaging/stage`, then compile `packaging/installer.iss` with Inno Setup 6.7.3. The installer adds **Roblox (Veyra)** to Start. Connect Access before using this shortcut. It checks the installed player's signature and passes proxy settings to that process only.
 
 ## Engine integration
 
-[Access](src/bin/veyra-access.rs) runs on loopback and uses the Windows automatic proxy setting for HTTPS on port 443. Discord and Roblox domain lookups use Google DNS over HTTPS with a system fallback. Other names use system DNS. Plain HTTP, UDP and clients that ignore the proxy are outside its scope. Reachability depends on the network.
+[Access](src/bin/veyra-access.rs) runs on loopback and uses the Windows automatic proxy setting for HTTPS on port 443. Public HTTPS hostnames are sent to Google DNS over HTTPS with system DNS as a fallback. Access tries to reuse its previous local port when available. Plain HTTP, UDP and clients that ignore the proxy are outside its scope. Reachability depends on the network.
 
 [Sound](src/sound.rs) writes standard Equalizer APO filters. The legacy GZL DSP effects are unavailable. The configuration folder must be writable. If you switch outputs, use Equalizer APO Device Selector to select the new device.
 
@@ -60,7 +73,7 @@ Preferences and custom profiles live in `%APPDATA%\Veyra`. A development build s
 | Area | Start here |
 | --- | --- |
 | Window lifecycle and UI messages | [main.rs](src/main.rs) · [tray.rs](src/tray.rs) |
-| Interface and animations | [index.html](index.html) |
+| Interface and animations | [React + TypeScript](ui/src) |
 | Audio presets | [modes.json](resources/sound/modes.json) |
 | Language detection and strings | [language.rs](src/language.rs) · [languages.json](languages.json) |
 

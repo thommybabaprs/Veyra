@@ -107,6 +107,7 @@ fn main() {
         s.busy = true;
         let _ = tx.send(Action::Start(!studio && prefs["discord"] == true));
     }
+    let mut joining=false;
     events.run(move|event,_,flow|{
  let mut event=event;
  *flow=ControlFlow::WaitUntil(Instant::now()+Duration::from_millis(350));
@@ -126,6 +127,27 @@ fn main() {
 "session"=>{session=arg.clone();dirty=false;},"painted"=>window.set_title("Veyra"),"toggle" if !s.busy=>{failures=0;
  if retry.take().is_some(){wanted=false;s=Default::default();}
  else{wanted=s.port==0;discord_pending=wanted&&prefs["discord"]==true;s.busy=true;let _=tx.send(if wanted{Action::Start(discord_pending)}else{Action::Stop});}},
+ "roblox" if s.port>0 && !s.busy && !joining=>{
+ let exe=std::env::current_exe().map_err(|e|e.to_string())?.with_file_name("VeyraRoblox.exe");
+ let sender=proxy.clone();
+ joining=true;
+ std::thread::spawn(move||{
+ let report=util::cmd(exe).arg("--best").output().ok().filter(|o|o.status.success())
+ .map(|o|String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+ let ping=report.split_whitespace().nth(2).and_then(|p|p.parse::<u32>().ok());
+ let _=sender.send_event(json!({"cmd":"joinedRoblox","arg":ping}));
+ });
+ },
+ "joinedRoblox" if joining=>{
+ joining=false;
+ let tr=language::code()=="tr";
+ let msg=match arg.as_u64(){
+ Some(n) if tr=>format!("Roblox’a bağlanıldı · Sunucunun bildirdiği ping: {n} ms"),
+ Some(n)=>format!("Joined Roblox · Server-reported ping: {n} ms"),
+ None if tr=>"Katılım doğrulanamadı. Roblox Player’ı kontrol et.".to_string(),
+ None=>"Join not confirmed. Check Roblox Player.".to_string()};
+ if let Some((web,_))=view.as_ref(){let _=web.evaluate_script(&format!("window.notice?.({})",json!(msg)));}
+ },
  "discord" if s.port>0=>access::launch(s.port),
  "discord" if !s.busy=>{wanted=true;retry=None;discord_pending=true;s.busy=true;let _=tx.send(Action::Start(true));},
  "language"=>{if let Some(k)=arg.as_str().filter(|k|*k=="auto"||language::CODES.contains(k)){
@@ -170,7 +192,7 @@ fn main() {
  if retry.is_some_and(|t|Instant::now()>=t){retry=None;s.busy=true;dirty=true;let _=tx.send(Action::Start(discord_pending));}
  tray::status(if s.busy{2}else if s.port>0{1}else if retry.is_some(){3}else{0});
  if dirty&&view.is_some(){dirty=false;let sound=au.snapshot();let (ready,_,msg)=au.engine().status();
- let mut modes=au.list(); for entry in modes.as_array_mut().unwrap(){entry["bands"]=au.detail(entry["id"].as_str().unwrap_or(""))["bands"].clone();} let data=json!({"lang":language::code(),"detected":detected,"setup":setup_state,"session":session,"retry":retry.is_some(),"port":s.port,"busy":s.busy,"error":s.error,"stats":s.stats,"prefs":prefs,"sound":sound,"modes":modes,"ready":ready,"msg":msg,"detail":au.detail(sound["mode"].as_str().unwrap_or("normal"))});
+ let mut modes=au.list(); for entry in modes.as_array_mut().unwrap(){entry["bands"]=au.detail(entry["id"].as_str().unwrap_or(""))["bands"].clone();} let data=json!({"joiningRoblox":joining,"lang":language::code(),"detected":detected,"setup":setup_state,"session":session,"retry":retry.is_some(),"port":s.port,"busy":s.busy,"error":s.error,"stats":s.stats,"prefs":prefs,"sound":sound,"modes":modes,"ready":ready,"msg":msg,"detail":au.detail(sound["mode"].as_str().unwrap_or("normal"))});
  let _=view.as_ref().map(|(web,_)|web).map(|web|web.evaluate_script(&format!("window.render?.({data})")));}}
  _=>{}}
  });

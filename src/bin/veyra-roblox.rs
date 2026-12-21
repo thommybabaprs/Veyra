@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 use std::os::windows::process::CommandExt;
 fn main() {
+    let best=std::env::args().any(|a|a=="--best");
     let test = std::env::args().any(|a| a == "--check");
     let ps = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap())
         .join("System32/WindowsPowerShell/v1.0/powershell.exe");
@@ -21,11 +22,16 @@ try {
  if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch '^CN=Roblox Corporation,'){throw 'Roblox signature check failed.'}
  & "$env:SystemRoot\System32\curl.exe" -q -fsS --max-time 12 --proxy $addr -o NUL https://clientsettingscdn.roblox.com/v2/client-version/WindowsPlayer
  if($LASTEXITCODE){throw 'Roblox settings are unavailable via Access.'}
- if($env:VEYRA_TEST -eq 'yes'){exit 0}
+
  $env:HTTPS_PROXY=$addr
  $env:HTTP_PROXY=$addr
+ if($env:VEYRA_BEST -eq 'yes'){
+__JOIN__
+ }
+ if($env:VEYRA_TEST -eq 'yes'){exit 0}
  Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName
 } catch {
+ Write-Output $_.Exception.Message
  if($env:VEYRA_TEST -ne 'yes'){
  Add-Type -AssemblyName System.Windows.Forms
  [void][System.Windows.Forms.MessageBox]::Show($_.Exception.Message,'Veyra | Roblox')
@@ -33,8 +39,10 @@ try {
  exit 1
 }
 "#;
+    let script=script.replace("__JOIN__",include_str!("quick-join.ps1"));
     let result = std::process::Command::new(ps)
-        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+        .env("VEYRA_BEST", if best {"yes"}else{"no"})
         .env("VEYRA_TEST", if test { "yes" } else { "no" })
         .creation_flags(0x08000000)
         .env_remove("PSModulePath")

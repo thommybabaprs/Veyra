@@ -15,3 +15,6 @@ sound.json
 /resources/sound/*
 !/resources/sound/modes.json
 /packaging/stage/
+
+/ui/node_modules/
+/ui/dist/

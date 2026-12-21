@@ -55,18 +55,10 @@ fn public(ip: IpAddr) -> bool {
         IpAddr::V6(a) => a.segments()[0] & 0xe000 == 0x2000,
     }
 }
-fn service_domain(name: &str) -> bool {
-    [
-        "discord.com",
-        "discord.gg",
-        "discordapp.com",
-        "discordapp.net",
-        "discord.media",
-        "roblox.com",
-        "rbxcdn.com",
-    ]
-    .iter()
-    .any(|base| name == *base || name.ends_with(&format!(".{base}")))
+fn service_domain(name:&str)->bool{
+    name.len()<=253 && name.contains('.') && name.parse::<IpAddr>().is_err()
+    && !["local","localhost","lan","internal","home","arpa","corp","test","invalid","onion"].contains(&name.rsplit('.').next().unwrap_or(""))
+    && name.split('.').all(|s| !s.is_empty() && s.len()<=63 && !s.starts_with('-') && !s.ends_with('-') && s.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'-'))
 }
 fn endpoints(host: &str) -> Vec<std::net::SocketAddr> {
     use std::{
@@ -82,10 +74,12 @@ fn endpoints(host: &str) -> Vec<std::net::SocketAddr> {
     if scoped {
         let cache = CACHE.get_or_init(Default::default);
         if let Some((time, ips)) = cache.lock().unwrap().get(&name) {
-            if time.elapsed() < Duration::from_secs(60) {
+            if time.elapsed() < Duration::from_secs(120) {
                 return ips.clone();
             }
         }
+        let local:Vec<_>=(host,443).to_socket_addrs().into_iter().flatten().collect();
+        if local.iter().any(|a|match a.ip(){IpAddr::V4(v)=>v.is_private()||v.is_link_local(),IpAddr::V6(v)=>v.segments()[0]&0xfe00==0xfc00}) {return Vec::new()}
         let curl = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_default())
             .join("System32/curl.exe");
         if let Ok(out) = std::process::Command::new(curl)
@@ -125,6 +119,7 @@ fn endpoints(host: &str) -> Vec<std::net::SocketAddr> {
                 }
             }
         }
+        return local;
     }
     (host, 443)
         .to_socket_addrs()
@@ -150,7 +145,7 @@ fn relay(mut client: TcpStream, port: u16) -> io::Result<()> {
     let target = parts.next().unwrap_or("");
     if method == Some("GET") && target == "/veyra.pac" {
         let pac = format!(
-            r#"function FindProxyForURL(url,host){{if(url.substring(0,6)!="https:"||isPlainHostName(host)||shExpMatch(host,"*.local")||shExpMatch(host,"*.localhost")||/^[0-9.]+$/.test(host)||host.indexOf(":")>=0)return "DIRECT";return "PROXY 127.0.0.1:{port}; DIRECT";}}"#
+            r#"function FindProxyForURL(url,host){{if(url.substring(0,6)!="https:"||isPlainHostName(host)||/\.(local|localhost|lan|internal|home|arpa|corp|test|invalid|onion)$/i.test(host)||shExpMatch(host,"*.localhost")||/^[0-9.]+$/.test(host)||host.indexOf(":")>=0)return "DIRECT";return "PROXY 127.0.0.1:{port}; DIRECT";}}"#
         );
         return write!(client,"HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",pac.len(),pac);
     }
@@ -183,11 +178,11 @@ fn relay(mut client: TcpStream, port: u16) -> io::Result<()> {
     if let Some(pos) = first
         .windows(host.len())
         .position(|w| w.eq_ignore_ascii_case(host.as_bytes()))
-        .filter(|_| first.first() == Some(&22) && service_domain(&host.to_ascii_lowercase()))
+        .filter(|_| first.len() >= 6 && first.first() == Some(&22) && first[1]==3 && first[5]==1 && service_domain(&host.to_ascii_lowercase()))
     {
         let cut = pos + host.len() / 2;
         let record = 5 + u16::from_be_bytes([first[3], first[4]]) as usize;
-        if record <= first.len() && cut < record {
+        if cut>5 && record <= first.len() && cut < record {
             let mut blocks = Vec::new();
             for chunk in [&first[5..cut], &first[cut..record]] {
                 blocks.extend_from_slice(&first[..3]);
@@ -244,7 +239,13 @@ fn run() -> io::Result<()> {
     } else if action != "--test-local" {
         return Ok(());
     }
-    let listener = TcpListener::bind(("127.0.0.1", 0))?;
+    let port_file=std::env::args().skip(2).collect::<Vec<_>>().windows(2).find(|pair|pair[0]=="--state").map(|pair|std::path::PathBuf::from(&pair[1]).join("access-port.txt"));
+    let preferred=port_file.as_ref().and_then(|f|std::fs::read_to_string(f).ok()).and_then(|s|s.trim().parse::<u16>().ok()).filter(|p|*p>=1024).unwrap_or(0);
+    let listener=TcpListener::bind(("127.0.0.1",preferred)).or_else(|_|TcpListener::bind(("127.0.0.1",0)))?;
+    if let Some(file)=port_file{
+        if let Some(dir)=file.parent(){let _=std::fs::create_dir_all(dir);}
+        let _=std::fs::write(file,listener.local_addr()?.port().to_string());
+    }
     let port = listener.local_addr()?.port();
     thread::spawn(move || {
         for client in listener.incoming().flatten() {

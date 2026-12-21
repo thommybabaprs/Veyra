@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #f2f3f5;
+  --surface: #ffffff;
+  --surface-soft: #f7f8fa;
+  --surface-muted: #ebedf1;
+  --ink: #0f1116;
+  --ink-secondary: #454c5a;
+  --ink-subtle: #5a6270;
+  --hairline: rgba(15, 17, 22, 0.085);
+  --hairline-strong: rgba(15, 17, 22, 0.16);
+  --obsidian: #0d1015;
+  --obsidian-elev: #151921;
+  --obsidian-grid: rgba(255, 255, 255, 0.075);
+  --emerald: #047857;
+  --emerald-bright: #10b981;
+  --emerald-soft: #ecfdf5;
+  --coral: #c8330d;
+  --coral-bright: #ff572c;
+  --coral-soft: #fff1ed;
+  --amber: #b45309;
+  --amber-bright: #f59e0b;
+  --font-display: "Space Grotesk", "Bahnschrift", "Segoe UI", "Microsoft YaHei UI", "Yu Gothic UI", "Nirmala UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", monospace;
+}
+
+html:is([lang="bn"], [lang="hi"]) body {
+  --font-display: "Nirmala UI", "Space Grotesk", "Segoe UI", sans-serif;
+}
+html[lang="zh"] body {
+  --font-display: "Microsoft YaHei UI", "Space Grotesk", sans-serif;
+}
+html[lang="ja"] body {
+  --font-display: "Yu Gothic UI", "Space Grotesk", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-display);
+  background: var(--canvas);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+  border: 1px solid rgba(15, 17, 22, 0.14);
+}
+
+body[data-max="true"] {
+  border-color: transparent;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbars without OS arrows */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(15, 17, 22, 0.24) transparent;
+  }
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 17, 22, 0.22);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 17, 22, 0.38);
+}
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.dark-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom select styling */
+select {
+  appearance: none;
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%230f1116' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 10px;
+  padding: 7px 32px 7px 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--coral-bright);
+  outline-offset: 2px;
+}
+
+/* Sculptural ceramic elevation */
+.ceramic {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(15, 17, 22, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 17, 22, 0.04),
+    0 10px 28px -12px rgba(15, 17, 22, 0.09);
+}
+
+.ceramic-strong {
+  background: #ffffff;
+  border: 1px solid rgba(15, 17, 22, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 2px 6px rgba(15, 17, 22, 0.05),
+    0 22px 48px -20px rgba(15, 17, 22, 0.14);
+}
+
+.oled-bay {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 87, 44, 0.08), transparent 58%),
+    linear-gradient(180deg, #13161d 0%, #0b0d12 100%);
+  border: 1px solid rgba(15, 17, 22, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 4px 20px rgba(0, 0, 0, 0.65),
+    0 16px 36px -18px rgba(15, 17, 22, 0.35);
+}
+
+/* Reduced motion */
+body.quiet *,
+body.quiet *::before,
+body.quiet *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Frameless window resize edges */
+.win-edge {
+  position: fixed;
+  z-index: 99;
+}
+body[data-max="true"] .win-edge {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  body {
+    overflow-y: auto;
+  }
+}

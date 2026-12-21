@@ -1,7 +1,7 @@
 [Setup]
 AppId=Veyra.Windows
 AppName=Veyra
-AppVersion=4.1.0
+AppVersion=4.2.0
 AppPublisher=thommybabaprs
 AppPublisherURL=https://github.com/thommybabaprs/Veyra
 DefaultDirName={localappdata}\Programs\Veyra
@@ -20,7 +20,7 @@ Uninstallable=not IsPayloadTest
 UsePreviousAppDir=no
 CloseApplications=no
 OutputDir=..\..\outputs
-OutputBaseFilename=Veyra-4.1.0-Windows-x64-Setup
+OutputBaseFilename=Veyra-4.2.0-Windows-x64-Setup
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
@@ -34,10 +34,11 @@ Source: "stage\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\resources\sound\modes.json"; DestDir: "{app}\resources\sound"; Flags: ignoreversion
 Source: "..\Veyra.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD-PARTY.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README*.md"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\Veyra"; Filename: "{app}\Veyra.exe"; IconFilename: "{app}\Veyra.ico"; Check: not IsPayloadTest
-Name: "{autoprograms}\Roblox (Veyra)"; Filename: "{app}\VeyraRoblox.exe"; IconFilename: "{app}\Veyra.ico"; Check: not IsPayloadTest
+Name: "{autoprograms}\Roblox (Veyra)"; Filename: "{app}\VeyraRoblox.exe"; Parameters: "--best"; IconFilename: "{app}\Veyra.ico"; Check: not IsPayloadTest
 Name: "{autodesktop}\Veyra"; Filename: "{app}\Veyra.exe"; IconFilename: "{app}\Veyra.ico"; Tasks: desktopicon
 [Run]
 Filename: "{app}\Veyra.exe"; Description: "{cm:LaunchProgram,Veyra}"; Flags: nowait postinstall skipifsilent
