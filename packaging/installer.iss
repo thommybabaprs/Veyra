@@ -1,7 +1,7 @@
 [Setup]
 AppId=Veyra.Windows
 AppName=Veyra
-AppVersion=4.2.0
+AppVersion=4.2.1
 AppPublisher=thommybabaprs
 AppPublisherURL=https://github.com/thommybabaprs/Veyra
 DefaultDirName={localappdata}\Programs\Veyra
@@ -20,7 +20,7 @@ Uninstallable=not IsPayloadTest
 UsePreviousAppDir=no
 CloseApplications=no
 OutputDir=..\..\outputs
-OutputBaseFilename=Veyra-4.2.0-Windows-x64-Setup
+OutputBaseFilename=Veyra-4.2.1-Windows-x64-Setup
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"

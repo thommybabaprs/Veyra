@@ -7,6 +7,25 @@ function LastJoin {
  }
 }
 $last=LastJoin
+# A tray process can be stuck fetching flags even though the process exists.
+if($env:VEYRA_TEST -ne 'yes'){
+ $players=@(Get-Process RobloxPlayerBeta -ErrorAction SilentlyContinue)
+ if($players.Count -eq 1){
+  $player=$players[0]
+  $startupLog=Get-ChildItem $logs -Filter '*Player*.log' -File | Where-Object {[Math]::Abs(($_.CreationTimeUtc-$player.StartTime.ToUniversalTime()).TotalSeconds) -lt 6} | Sort-Object Length -Descending | Select-Object -First 1
+  if($startupLog -and $player.Path -eq $exe.FullName -and $player.MainWindowHandle -eq 0){
+   $tail=Get-Content -LiteralPath $startupLog.FullName -Tail 60
+   if(@($tail -match 'TlsVerificationFail').Count -ge 2 -and !(Select-String -LiteralPath $startupLog.FullName -Pattern 'Successfully loaded flags|Joining game|Connection accepted' -Quiet)){
+    $player.Refresh()
+    $tray=Get-CimInstance Win32_Process -Filter "ProcessId=$($player.Id)" -ErrorAction SilentlyContinue
+    if(!$player.HasExited -and $player.MainWindowHandle -eq 0 -and $tray.CommandLine -match ' --launch-to-tray$'){
+     $player.Kill()
+     if(!$player.WaitForExit(5000)){throw 'Roblox tray process did not exit.'}
+    }else{throw 'Roblox settings failed. Close Roblox Player and try again.'}
+   }
+  }
+ }
+}
 if($env:VEYRA_TEST -ne 'yes' -and !(Get-Process RobloxPlayerBeta -ErrorAction SilentlyContinue)){
  $since=[datetime]::UtcNow.AddSeconds(-1)
  Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName

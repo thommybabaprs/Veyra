@@ -135,13 +135,14 @@ fn main() {
  let report=util::cmd(exe).arg("--best").output().ok().filter(|o|o.status.success())
  .map(|o|String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
  let ping=report.split_whitespace().nth(2).and_then(|p|p.parse::<u32>().ok());
- let _=sender.send_event(json!({"cmd":"joinedRoblox","arg":ping}));
+ let _=sender.send_event(json!({"cmd":"joinedRoblox","arg":ping,"fallback":report.contains("HTTP 429")}));
  });
  },
  "joinedRoblox" if joining=>{
  joining=false;
  let tr=language::code()=="tr";
  let msg=match arg.as_u64(){
+ None if v["fallback"]==true =>if tr{"Roblox istek sınırına ulaştı. Normal eşleştirme açıldı."}else{"Roblox rate limit reached. Using regular matchmaking."}.to_string(),
  Some(n) if tr=>format!("Roblox’a bağlanıldı · Sunucunun bildirdiği ping: {n} ms"),
  Some(n)=>format!("Joined Roblox · Server-reported ping: {n} ms"),
  None if tr=>"Katılım doğrulanamadı. Roblox Player’ı kontrol et.".to_string(),

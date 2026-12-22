@@ -11,6 +11,7 @@ Veyra, Windows sistem tepsisinden ses profillerini ve yerel proxy bağlantısın
 [GitHub Releases](https://github.com/thommybabaprs/Veyra/releases) sayfasında **Assets** altındaki `Windows-x64-Setup.exe` ile biten dosyayı seç. Eski Veyra açıksa önce tepsiden çık. Kurulum kullanıcı hesabına yapılır. WebView2 Runtime gereklidir.
 
 - **Access** yerel proxy ile birlikte gelir. Mevcut bir Windows proxy yapılandırması varsa onu değiştirmez.
+- **4.2.1** ile Windows proxy ayarı GİB ve alt alanlarına doğrudan bağlanır. Discord ses ve yayın bağlantılarında `*.discord.media` için ek TLS portları desteklenir. Hızlı Katıl, ayar indirmede takılan gizli Roblox tepsi işlemini yeniden başlatabilir.
 - **Roblox Hızlı Katıl** için Access’e bağlan ve Roblox düğmesine bas. Veyra son oynadığın deneyimi yerel Player kayıtlarından bulur ve boş yeri olan herkese açık sunucular arasında en düşük ping değerini bildiren sunucuyu dener. Bölge ve gerçek gecikme değişebilir. Roblox istek sınırına ulaşılırsa normal eşleştirme devreye girer.
 - **Sound → Motoru kur** resmî Equalizer APO 1.4.2 yükleyicisini indirip SHA-256 değerini doğrular. Yönetici izni verip varsayılan klasörü ve doğru ses çıkışını seç. Yeniden başlatmayı Veyra profil bağlantısını tamamlayana kadar ertele. Ardından Windows’u yeniden başlatıp efektleri aç.
 - Mevcut bir Equalizer APO kurulumu varsa önce yapılandırmanı yedekle. Veyra varsayılan klasördeki `config.txt` sonuna `Include: veyra.txt` ekler. Kaldırmadan önce efektleri kapat. Equalizer APO bağımsız kurulur ve Veyra kaldırıldığında sistemde kalır.

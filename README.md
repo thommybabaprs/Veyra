@@ -11,6 +11,7 @@ Veyra is a Windows tray app for people who switch between music, movies and game
 Open [Releases](https://github.com/thommybabaprs/Veyra/releases) and choose the asset ending in **Windows-x64-Setup.exe**. Exit any earlier copy from the tray. Setup installs for the current user. WebView2 Runtime is required.
 
 - **Access** includes a loopback proxy and leaves existing Windows proxy configurations alone.
+- **4.2.1** routes GİB and its subdomains directly through the Windows proxy configuration. Discord voice and streams can use additional TLS ports on `*.discord.media`. Quick Join can restart a hidden Roblox tray process stuck downloading settings.
 - **Roblox Quick Join** requires Roblox Player and a connected Access session. Veyra reads the last experience from local Player logs and tries the open public server with the lowest reported ping. Region and actual latency may vary. Roblox rate limits trigger regular matchmaking.
 - **Sound → Install engine** downloads the official [Equalizer APO 1.4.2 installer](https://sourceforge.net/projects/equalizerapo/files/1.4.2/) and checks its SHA-256 digest. Approve the installer, use the default folder and select your playback device. Defer restarting until Veyra has linked its profile. Restart Windows, then enable effects.
 - If you already use Equalizer APO, back up your configuration first. Veyra appends `Include: veyra.txt` to the default `config.txt`. Disable effects before uninstalling. Equalizer APO remains installed separately.

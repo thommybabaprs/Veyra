@@ -56,7 +56,8 @@ fn public(ip: IpAddr) -> bool {
     }
 }
 fn service_domain(name:&str)->bool{
-    name.len()<=253 && name.contains('.') && name.parse::<IpAddr>().is_err()
+    let name=name.trim_end_matches('.');
+    name!="gib.gov.tr" && !name.ends_with(".gib.gov.tr") && name.len()<=253 && name.contains('.') && name.parse::<IpAddr>().is_err()
     && !["local","localhost","lan","internal","home","arpa","corp","test","invalid","onion"].contains(&name.rsplit('.').next().unwrap_or(""))
     && name.split('.').all(|s| !s.is_empty() && s.len()<=63 && !s.starts_with('-') && !s.ends_with('-') && s.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'-'))
 }
@@ -145,22 +146,30 @@ fn relay(mut client: TcpStream, port: u16) -> io::Result<()> {
     let target = parts.next().unwrap_or("");
     if method == Some("GET") && target == "/veyra.pac" {
         let pac = format!(
-            r#"function FindProxyForURL(url,host){{if(url.substring(0,6)!="https:"||isPlainHostName(host)||/\.(local|localhost|lan|internal|home|arpa|corp|test|invalid|onion)$/i.test(host)||shExpMatch(host,"*.localhost")||/^[0-9.]+$/.test(host)||host.indexOf(":")>=0)return "DIRECT";return "PROXY 127.0.0.1:{port}; DIRECT";}}"#
+            r#"function FindProxyForURL(url,host){{if(/(^|[.])gib[.]gov[.]tr[.]?$/i.test(host))return "DIRECT";if(url.substring(0,6)!="https:"||isPlainHostName(host)||/\.(local|localhost|lan|internal|home|arpa|corp|test|invalid|onion)$/i.test(host)||shExpMatch(host,"*.localhost")||/^[0-9.]+$/.test(host)||host.indexOf(":")>=0)return "DIRECT";return "PROXY 127.0.0.1:{port}; DIRECT";}}"#
         );
         return write!(client,"HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",pac.len(),pac);
     }
-    let Some(host) = target.strip_suffix(":443").filter(|h| {
+    TOTAL.fetch_add(1, Relaxed);
+    let destination = target.rsplit_once(':').and_then(|(host, port)| match port {
+        "443" => Some((host, 443)),
+        "2053" | "2083" | "2087" | "2096" | "8443" if host.to_ascii_lowercase().ends_with(".discord.media")
+            && host.split('.').all(|label| !label.is_empty() && label.len() <= 63) => port.parse::<u16>().ok().map(|p| (host, p)),
+        _ => None,
+    });
+    let Some((host, remote_port)) = destination.filter(|(h, _)| {
         method == Some("CONNECT")
             && h.len() <= 253
             && h.contains('.')
             && h.bytes()
                 .all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c))
     }) else {
+        FAILED.fetch_add(1, Relaxed);
         return client.write_all(b"HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
     };
-    TOTAL.fetch_add(1, Relaxed);
     let result = endpoints(host)
         .into_iter()
+        .map(|mut addr| { addr.set_port(remote_port); addr })
         .filter(|a| public(a.ip()))
         .take(4)
         .find_map(|a| TcpStream::connect_timeout(&a, Duration::from_secs(4)).ok());
@@ -292,4 +301,13 @@ fn main() {
     if let Err(e) = run() {
         println!("{}", json!({"event":"error","message":e.to_string()}));
     }
+}
+
+#[test]
+fn gib_domain_boundary() {
+    assert!(!service_domain("gib.gov.tr"));
+    assert!(!service_domain("dijital.gib.gov.tr"));
+    assert!(!service_domain("dijital.gib.gov.tr."));
+    assert!(service_domain("notgib.gov.tr"));
+    assert!(service_domain("gib.gov.tr.example.com"));
 }

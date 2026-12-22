@@ -23,6 +23,8 @@ try {
  & "$env:SystemRoot\System32\curl.exe" -q -fsS --max-time 12 --proxy $addr -o NUL https://clientsettingscdn.roblox.com/v2/client-version/WindowsPlayer
  if($LASTEXITCODE){throw 'Roblox settings are unavailable via Access.'}
 
+ & "$env:SystemRoot\System32\curl.exe" -q -fsS --max-time 12 --retry 1 --proxy $addr -o NUL https://clientsettingscdn.roblox.com/v2/settings/application/PCDesktopClient
+ if($LASTEXITCODE){throw 'Roblox desktop settings are unavailable via Access.'}
  $env:HTTPS_PROXY=$addr
  $env:HTTP_PROXY=$addr
  if($env:VEYRA_BEST -eq 'yes'){
